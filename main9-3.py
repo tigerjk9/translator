@@ -12,18 +12,17 @@ try:
     with open(read_file_path, 'r', encoding='utf-8-sig') as f:
         readLines = f.readlines()
 except FileNotFoundError:
-    print(f"읽을 파일이 없습니다: {read_file_path}")
-    print("이 파이썬 파일과 같은 폴더에 '영어파일.txt'가 있는지 확인해 주세요.")
-    raise SystemExit(1)
+    # SystemExit에 글을 넣으면 그 글을 오류 화면(stderr)에 보여 주고 끝냅니다
+    raise SystemExit(f"읽을 파일이 없습니다: {read_file_path}\n"
+                     "이 파이썬 파일과 같은 폴더에 '영어파일.txt'가 있는지 확인해 주세요.")
 except UnicodeDecodeError:
     # 메모장에서 'ANSI'로 저장한 파일(cp949)일 수 있어 한 번 더 읽어 봅니다
     try:
         with open(read_file_path, 'r', encoding='cp949') as f:
             readLines = f.readlines()
     except UnicodeDecodeError:
-        print("파일의 글자 형식(인코딩)을 읽을 수 없습니다.")
-        print("메모장에서 '다른 이름으로 저장' → 인코딩을 'UTF-8'로 골라 저장한 뒤 다시 실행해 주세요.")
-        raise SystemExit(1)
+        raise SystemExit("파일의 글자 형식(인코딩)을 읽을 수 없습니다.\n"
+                         "메모장에서 '다른 이름으로 저장' → 인코딩을 'UTF-8'로 골라 저장한 뒤 다시 실행해 주세요.")
 
 for lines in readLines:
     # 줄 끝의 줄바꿈(\n)과 공백은 빼고 번역합니다 (빈 줄은 빈 줄 그대로)

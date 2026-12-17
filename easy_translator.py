@@ -12,7 +12,9 @@ googletrans 4.0부터 translate()가 비동기(async) 함수로 바뀌어서
 import asyncio
 import concurrent.futures
 import inspect
+import os
 import sys
+import traceback
 import types
 
 
@@ -38,6 +40,8 @@ if not inspect.iscoroutinefunction(_AsyncTranslator.translate):
     _stop("설치된 googletrans 버전이 이 예제와 맞지 않습니다 (4.0.2가 필요합니다).",
           "터미널에서 다음 명령을 실행한 뒤 다시 해 보세요:  pip install googletrans==4.0.2")
 
+_GOOGLETRANS_DIR = os.path.dirname(inspect.getfile(_AsyncTranslator))
+
 
 class Translator:
     """googletrans.Translator()처럼 쓰는 번역기. translate()는 .text가 있는 결과를 돌려줍니다."""
@@ -45,7 +49,7 @@ class Translator:
     def translate(self, text, dest='en', src='auto'):
         # 빈 줄은 번역할 것이 없으므로 구글에 보내지 않고 빈 결과를 돌려줍니다
         if isinstance(text, str) and not text.strip():
-            return types.SimpleNamespace(text="", src=src, dest=dest, origin=text, pronunciation="")
+            return types.SimpleNamespace(text="", src=src, dest=dest, origin=text, pronunciation="", extra_data=None)
 
         async def _job():
             # 호출할 때마다 새로 열고 닫습니다 (한 번 연 연결은 다음 asyncio.run()에서 쓸 수 없음)
@@ -70,8 +74,13 @@ class Translator:
                       "요청이 너무 많았을 수 있습니다. 몇 분(길면 몇 시간) 기다린 뒤 다시 실행해 주세요.")
             if code:
                 _stop(f"번역 서버가 예상하지 못한 응답을 보냈습니다 (상태 코드 {code}). 잠시 후 다시 실행해 주세요.")
-            _stop(f"번역 중 알 수 없는 오류가 났습니다: {type(e).__name__}: {e}",
-                  "googletrans 버전을 확인해 주세요:  pip install googletrans==4.0.2")
+            # 문장을 제대로 넣었는데 googletrans 안에서 난 오류일 때만 버전 안내를 붙입니다
+            in_googletrans = any(fr.filename.startswith(_GOOGLETRANS_DIR)
+                                 for fr in traceback.extract_tb(e.__traceback__))
+            if isinstance(text, (str, list)) and in_googletrans:
+                _stop(f"번역 중 알 수 없는 오류가 났습니다: {type(e).__name__}: {e}",
+                      "googletrans 버전을 확인해 주세요:  pip install googletrans==4.0.2")
+            _stop(f"알 수 없는 오류: {type(e).__name__}: {e}")
 
 
 def _run(coro):
