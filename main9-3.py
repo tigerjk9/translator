@@ -1,13 +1,31 @@
-from os import linesep
-import googletrans
+import os
+# googletrans 4.0부터 번역이 비동기(async)로 바뀌어, 예전처럼 쓰도록 만든 easy_translator를 씁니다
+from easy_translator import Translator
 
-translator = googletrans.Translator() 
+translator = Translator()
 
-read_file_path = r"9. 영어로된 문서를 한글로 자동번역\영어파일.txt"
+# 이 파이썬 파일이 있는 폴더에서 파일을 찾습니다 (어느 폴더에서 실행해도, 윈도우·맥 모두 동작)
+folder = os.path.dirname(os.path.abspath(__file__))
+read_file_path = os.path.join(folder, '영어파일.txt')
 
-with open(read_file_path, 'r') as f : 
-    readLines = f.readlines()
+try:
+    with open(read_file_path, 'r', encoding='utf-8-sig') as f:
+        readLines = f.readlines()
+except FileNotFoundError:
+    print(f"읽을 파일이 없습니다: {read_file_path}")
+    print("이 파이썬 파일과 같은 폴더에 '영어파일.txt'가 있는지 확인해 주세요.")
+    raise SystemExit(1)
+except UnicodeDecodeError:
+    # 메모장에서 'ANSI'로 저장한 파일(cp949)일 수 있어 한 번 더 읽어 봅니다
+    try:
+        with open(read_file_path, 'r', encoding='cp949') as f:
+            readLines = f.readlines()
+    except UnicodeDecodeError:
+        print("파일의 글자 형식(인코딩)을 읽을 수 없습니다.")
+        print("메모장에서 '다른 이름으로 저장' → 인코딩을 'UTF-8'로 골라 저장한 뒤 다시 실행해 주세요.")
+        raise SystemExit(1)
 
 for lines in readLines:
-    result1 = translator.translate(lines, dest='ko') 
+    # 줄 끝의 줄바꿈(\n)과 공백은 빼고 번역합니다 (빈 줄은 빈 줄 그대로)
+    result1 = translator.translate(lines.strip(), dest='ko')
     print(result1.text)
